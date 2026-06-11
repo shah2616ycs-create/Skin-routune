@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Skin Routine">
+<meta name="theme-color" content="#c4704a">
+<title>Skin Routine</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='40' fill='%23c4704a'/><text y='130' x='96' text-anchor='middle' font-size='110'>🌿</text></svg>">
+<style>
+  :root {
+    --bg: #fdf6f0; --card: #fffaf6; --accent: #c4704a; --accent2: #e8a87c;
+    --green: #5a8a6a; --red: #d4604a; --gold: #c9973a;
+    --text: #2c1f14; --muted: #8c7060; --border: #e8d8cc;
+    --shadow: rgba(196,112,74,0.12);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overscroll-behavior: none; }
+  body {
+    font-family: -apple-system, 'SF Pro Display', 'DM Sans', sans-serif;
+    background: var(--bg); color: var(--text);
+    padding-top: calc(var(--safe-top) + 12px);
+    padding-bottom: calc(var(--safe-bottom) + 80px);
+    padding-left: 16px; padding-right: 16px;
+  }
+  body::before { content: ''; position: fixed; inset: 0; background-image: radial-gradient(circle at 20% 20%, rgba(196,112,74,0.06) 0%, transparent 60%), radial-gradient(circle at 80% 80%, rgba(90,138,106,0.06) 0%, transparent 60%); pointer-events: none; z-index: 0; }
+  .container { max-width: 480px; margin: 0 auto; position: relative; z-index: 1; }
+
+  .header { text-align: center; padding: 20px 0 16px; }
+  .header .tag { display: inline-block; background: var(--accent); color: white; font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; padding: 4px 14px; border-radius: 20px; margin-bottom: 10px; }
+  .header h1 { font-size: 24px; font-weight: 800; line-height: 1.2; }
+  .header h1 span { color: var(--accent); }
+  .header p { font-size: 12px; color: var(--muted); margin-top: 5px; }
+
+  .day-selector { display: flex; gap: 6px; overflow-x: auto; padding: 14px 0 6px; scrollbar-width: none; }
+  .day-selector::-webkit-scrollbar { display: none; }
+  .day-btn { flex-shrink: 0; width: 50px; height: 62px; border-radius: 14px; border: 2px solid var(--border); background: var(--card); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; transition: all 0.2s ease; position: relative; }
+  .day-btn .day-name { font-size: 9px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+  .day-btn .day-num { font-size: 20px; font-weight: 800; color: var(--text); }
+  .day-btn.active { background: var(--accent); border-color: var(--accent); box-shadow: 0 4px 12px rgba(196,112,74,0.35); }
+  .day-btn.active .day-name, .day-btn.active .day-num { color: white; }
+  .day-btn .done-dot { position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: none; }
+  .day-btn.has-progress .done-dot { display: block; }
+  .day-btn.active .done-dot { background: rgba(255,255,255,0.85); }
+  .week-label { text-align: center; font-size: 11px; color: var(--muted); font-weight: 500; margin-bottom: 10px; }
+
+  .progress-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 2px 12px var(--shadow); }
+  .progress-label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .progress-label span { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 0.5px; text-transform: uppercase; }
+  .progress-label strong { font-size: 22px; font-weight: 800; color: var(--accent); }
+  .progress-bar-bg { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 4px; transition: width 0.4s cubic-bezier(0.34,1.56,0.64,1); width: 0%; }
+
+  .save-bar { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; box-shadow: 0 2px 12px var(--shadow); }
+  .save-bar .save-info { flex: 1; }
+  .save-bar .save-info strong { font-size: 13px; font-weight: 700; display: block; }
+  .save-bar .save-info span { font-size: 11px; color: var(--muted); }
+  .save-btn { background: var(--accent); color: white; border: none; padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all 0.2s; flex-shrink: 0; }
+  .save-btn.saved { background: var(--green); }
+
+  /* TIME BLOCK HEADER */
+  .time-block-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 18px 4px 8px;
+  }
+  .time-block-header .tline { flex: 1; height: 1px; background: var(--border); }
+  .time-block-header .tbadge {
+    background: var(--text); color: white;
+    font-size: 11px; font-weight: 700;
+    padding: 5px 14px; border-radius: 20px;
+    letter-spacing: 0.5px; white-space: nowrap;
+  }
+  .time-block-header.morning-hdr .tbadge { background: #e07830; }
+  .time-block-header.midday-hdr .tbadge { background: var(--gold); }
+  .time-block-header.afternoon-hdr .tbadge { background: #4a8a60; }
+  .time-block-header.evening-hdr .tbadge { background: #5a7a9a; }
+  .time-block-header.night-hdr .tbadge { background: #5a4a90; }
+  .time-block-header.habits-hdr .tbadge { background: var(--red); }
+
+  .section { background: var(--card); border: 1px solid var(--border); border-radius: 18px; margin-bottom: 10px; overflow: hidden; box-shadow: 0 2px 12px var(--shadow); }
+  .section-header { padding: 13px 16px; display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; border-bottom: 1px solid var(--border); }
+  .section-header .icon { width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+  .section-header .s-title { font-weight: 700; font-size: 14px; flex: 1; }
+  .section-header .s-time { font-size: 11px; font-weight: 700; color: white; padding: 3px 10px; border-radius: 20px; flex-shrink: 0; }
+  .section-header .s-count { font-size: 11px; font-weight: 700; color: var(--muted); background: var(--bg); padding: 3px 9px; border-radius: 20px; }
+  .section-header .chevron { font-size: 11px; color: var(--muted); transition: transform 0.25s; margin-left: 2px; }
+  .section.collapsed .chevron { transform: rotate(-90deg); }
+  .section.collapsed .tasks { display: none; }
+
+  .section.morning .icon { background: #fff3e8; } .section.morning .section-header { border-left: 4px solid #e07830; } .section.morning .s-time { background: #e07830; }
+  .section.midday .icon { background: #fff9e0; } .section.midday .section-header { border-left: 4px solid var(--gold); } .section.midday .s-time { background: var(--gold); }
+  .section.afternoon .icon { background: #e8f4ee; } .section.afternoon .section-header { border-left: 4px solid #4a8a60; } .section.afternoon .s-time { background: #4a8a60; }
+  .section.evening .icon { background: #e8eef4; } .section.evening .section-header { border-left: 4px solid #5a7a9a; } .section.evening .s-time { background: #5a7a9a; }
+  .section.night .icon { background: #ebe8f8; } .section.night .section-header { border-left: 4px solid #5a4a90; } .section.night .s-time { background: #5a4a90; }
+  .section.habits .icon { background: #fde8e8; } .section.habits .section-header { border-left: 4px solid var(--red); } .section.habits .s-time { background: var(--red); }
+
+  .task-item { display: flex; align-items: flex-start; gap: 12px; padding: 11px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.15s; }
+  .task-item:last-child { border-bottom: none; }
+  .task-item:active { background: rgba(0,0,0,0.02); }
+
+  .task-left { display: flex; flex-direction: column; align-items: center; gap: 4px; flex-shrink: 0; padding-top: 2px; }
+  .task-time-pill {
+    font-size: 9px; font-weight: 800; color: var(--accent);
+    background: rgba(196,112,74,0.1);
+    padding: 2px 7px; border-radius: 8px;
+    white-space: nowrap; letter-spacing: 0.3px;
+    line-height: 1.4;
+  }
+  .task-item.checked .task-time-pill { color: var(--muted); background: rgba(140,112,96,0.08); }
+
+  .checkbox { width: 24px; height: 24px; border-radius: 8px; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1); background: white; }
+  .checkbox .check-icon { opacity: 0; transform: scale(0); transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1); font-size: 14px; color: white; font-weight: 700; }
+  .task-item.checked .checkbox { background: var(--green); border-color: var(--green); }
+  .task-item.checked .check-icon { opacity: 1; transform: scale(1); }
+
+  .task-text { flex: 1; font-size: 13px; line-height: 1.45; font-weight: 400; transition: color 0.2s; padding-top: 4px; }
+  .task-item.checked .task-text { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(140,112,96,0.4); }
+  .task-item.warning .checkbox { border-color: var(--red); }
+  .task-item.warning.checked .checkbox { background: var(--red); border-color: var(--red); }
+
+  .motivation { background: linear-gradient(135deg, var(--accent) 0%, #b05e3a 100%); border-radius: 18px; padding: 18px 20px; color: white; margin-top: 6px; position: relative; overflow: hidden; }
+  .motivation::before { content: '✨'; position: absolute; right: 18px; top: 14px; font-size: 36px; opacity: 0.2; }
+  .motivation .dr-name { font-size: 9px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; opacity: 0.8; margin-bottom: 5px; }
+  .motivation p { font-size: 14px; line-height: 1.5; font-style: italic; font-weight: 500; }
+
+  .reset-btn { display: block; width: 100%; background: transparent; border: 1.5px solid var(--border); color: var(--muted); padding: 10px; border-radius: 12px; font-size: 12px; font-weight: 600; cursor: pointer; margin-top: 8px; }
+
+  .celebrate { display: none; position: fixed; inset: 0; background: rgba(90,138,106,0.93); z-index: 100; align-items: center; justify-content: center; flex-direction: column; gap: 10px; text-align: center; padding: 40px; }
+  .celebrate.show { display: flex; }
+  .celebrate .emoji { font-size: 60px; animation: bounce 0.5s ease infinite alternate; }
+  .celebrate h2 { font-size: 26px; font-weight: 800; color: white; }
+  .celebrate p { font-size: 13px; color: rgba(255,255,255,0.85); max-width: 280px; line-height: 1.5; }
+  .celebrate button { margin-top: 10px; background: white; color: var(--green); border: none; padding: 12px 30px; border-radius: 30px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-8px); } }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="tag">Dr. Aanya Sharma</div>
+    <h1>Your Daily <span>Skin Routine</span></h1>
+    <p>Week 1 · Tap tasks to tick · Save to keep progress</p>
+  </div>
+
+  <div class="day-selector" id="daySelector"></div>
+  <div class="week-label">June 9 – June 15, 2026</div>
+
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <span>Today's Progress</span>
+      <strong id="progressText">0 / 0</strong>
+    </div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+  </div>
+
+  <div class="save-bar">
+    <div class="save-info">
+      <strong>💾 Save Progress</strong>
+      <span>Downloads updated file with ticks saved inside</span>
+    </div>
+    <button class="save-btn" id="saveBtn" onclick="saveToFile()">Save File</button>
+  </div>
+
+  <!-- ───── 7:30 AM ───── -->
+  <div class="time-block-header morning-hdr">
+    <div class="tline"></div><div class="tbadge">🌅 7:30 AM — Wake Up</div><div class="tline"></div>
+  </div>
+  <div class="section morning" id="sec-wakeup">
+    <div class="section-header" onclick="toggleSection('wakeup')">
+      <div class="icon">💧</div>
+      <div class="s-title">First Thing in Bed</div>
+      <span class="s-time">7:30 AM</span>
+      <span class="s-count" id="count-wakeup">0/1</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="tasks">
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">7:30</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">Drink 1 large glass warm water + squeeze of ½ lemon <em style="color:var(--muted);font-size:11px;display:block;margin-top:2px">Before anything else — on empty stomach</em></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───── 8:00 AM ───── -->
+  <div class="time-block-header morning-hdr">
+    <div class="tline"></div><div class="tbadge">🍳 8:00 AM — Breakfast</div><div class="tline"></div>
+  </div>
+  <div class="section morning" id="sec-breakfast">
+    <div class="section-header" onclick="toggleSection('breakfast')">
+      <div class="icon">🍌</div>
+      <div class="s-title">Breakfast</div>
+      <span class="s-time">8:00 AM</span>
+      <span class="s-count" id="count-breakfast">0/1</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="tasks">
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">8:00</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">Eat breakfast — banana + 5 almonds / bread + peanut butter / oats + curd <em style="color:var(--muted);font-size:11px;display:block;margin-top:2px">Do NOT skip — skipping = more acne</em></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───── 8:15 AM ───── -->
+  <div class="time-block-header morning-hdr">
+    <div class="tline"></div><div class="tbadge">🧴 8:15 AM — Morning Skincare</div><div class="tline"></div>
+  </div>
+  <div class="section morning" id="sec-morning">
+    <div class="section-header" onclick="toggleSection('morning')">
+      <div class="icon">🌅</div>
+      <div class="s-title">Morning Skincare (5 steps)</div>
+      <span class="s-time">8:15 AM</span>
+      <span class="s-count" id="count-morning">0/5</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="tasks">
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">Step 1</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">Mamaearth Tea Tree Face Wash <em style="color:var(--muted);font-size:11px;display:block;margin-top:2px">Gentle circular massage 60 sec → rinse with cool water → pat dry</em></div>
+      </div>
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">Step 2</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">Rose Water toner <em style="color:var(--muted);font-size:11px;display:block;margin-top:2px">Dab on cotton pad → press gently all over → let air dry (don't rinse)</em></div>
+      </div>
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">Step 3</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">Pilgrim Acne Serum <em style="color:var(--muted);font-size:11px;display:block;margin-top:2px">3-4 drops → press gently on cheeks, forehead, nose, chin</em></div>
+      </div>
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">Step 4</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">Aloe Vera Gel moisturizer <em style="color:var(--muted);font-size:11px;display:block;margin-top:2px">Half fingertip amount → press all over face → let absorb 1 min</em></div>
+      </div>
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">Step 5</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">Sunscreen — Derma Co <em style="color:var(--muted);font-size:11px;display:block;margin-top:2px">2 finger-lengths → apply 15 min BEFORE going out</em></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───── 10:30 AM ───── -->
+  <div class="time-block-header midday-hdr">
+    <div class="tline"></div><div class="tbadge">🍎 10:30 AM — Fruit + Water</div><div class="tline"></div>
+  </div>
+  <div class="section midday" id="sec-midmorning">
+    <div class="section-header" onclick="toggleSection('midmorning')">
+      <div class="icon">🍎</div>
+      <div class="s-title">Mid-Morning Snack</div>
+      <span class="s-time">10:30 AM</span>
+      <span class="s-count" id="count-midmorning">0/2</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="tasks">
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">10:30</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">Eat 1-2 fruits — papaya / guava / banana / watermelon <em style="color:var(--muted);font-size:11px;display:block;margin-top:2px">On slightly empty stomach for best absorption</em></div>
+      </div>
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">10:30</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">Drink 1 glass of water</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───── 1:00 PM ───── -->
+  <div class="time-block-header afternoon-hdr">
+    <div class="tline"></div><div class="tbadge">🍱 1:00 PM — Lunch</div><div class="tline"></div>
+  </div>
+  <div class="section afternoon" id="sec-lunch">
+    <div class="section-header" onclick="toggleSection('lunch')">
+      <div class="icon">🍱</div>
+      <div class="s-title">Lunch</div>
+      <span class="s-time">1:00 PM</span>
+      <span class="s-count" id="count-lunch">0/2</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="tasks">
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">Before</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">Drink 1 glass of water before eating</div>
+      </div>
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">1:00</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">Proper lunch — roti + dal + sabji + curd or salad <em style="color:var(--muted);font-size:11px;display:block;margin-top:2px">No junk. No fried food. No sweets.</em></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───── 4:00 PM ───── -->
+  <div class="time-block-header afternoon-hdr">
+    <div class="tline"></div><div class="tbadge">💧 4:00 PM — Hydration Check</div><div class="tline"></div>
+  </div>
+  <div class="section afternoon" id="sec-afternoon">
+    <div class="section-header" onclick="toggleSection('afternoon')">
+      <div class="icon">🫙</div>
+      <div class="s-title">Afternoon Hydration</div>
+      <span class="s-time">4:00 PM</span>
+      <span class="s-count" id="count-afternoon">0/2</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="tasks">
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">4:00</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">Drink 1 glass cucumber water or plain water <em style="color:var(--muted);font-size:11px;display:block;margin-top:2px">Slice cucumber in water, keep 30 min, then drink</em></div>
+      </div>
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">4:00</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">📱 Clean phone screen with sanitizing wipe</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───── When returning home ───── -->
+  <div class="time-block-header evening-hdr">
+    <div class="tline"></div><div class="tbadge">🌿 On Returning Home — Pollution Cleanse</div><div class="tline"></div>
+  </div>
+  <div class="section evening" id="sec-return">
+    <div class="section-header" onclick="toggleSection('return')">
+      <div class="icon">🛵</div>
+      <div class="s-title">Post-Outdoor Routine</div>
+      <span class="s-time">When home</span>
+      <span class="s-count" id="count-return">0/4</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="tasks">
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">First</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">Wash hands before touching face <em style="color:var(--muted);font-size:11px;display:block;margin-top:2px">Always — every single time you return home</em></div>
+      </div>
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">2nd</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">Splash cool water on face to remove pollution</div>
+      </div>
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">3rd</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">Apply rose water → then aloe vera gel</div>
+      </div>
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">4th</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">Drink 1 glass of water</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───── 7:00 PM ───── -->
+  <div class="time-block-header evening-hdr">
+    <div class="tline"></div><div class="tbadge">🏃 7:00 PM — Exercise</div><div class="tline"></div>
+  </div>
+  <div class="section evening" id="sec-exercise">
+    <div class="section-header" onclick="toggleSection('exercise')">
+      <div class="icon">🏃</div>
+      <div class="s-title">Exercise (15 min)</div>
+      <span class="s-time">7:00 PM</span>
+      <span class="s-count" id="count-exercise">0/1</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="tasks">
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">7:00</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">15 min walk / jumping jacks / skipping / yoga <em style="color:var(--muted);font-size:11px;display:block;margin-top:2px">Improves blood flow = natural glow. No gym needed.</em></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───── 8:00 PM ───── -->
+  <div class="time-block-header night-hdr">
+    <div class="tline"></div><div class="tbadge">🍽️ 8:00 PM — Dinner</div><div class="tline"></div>
+  </div>
+  <div class="section night" id="sec-dinner">
+    <div class="section-header" onclick="toggleSection('dinner')">
+      <div class="icon">🍽️</div>
+      <div class="s-title">Dinner — On Time!</div>
+      <span class="s-time">8:00 PM</span>
+      <span class="s-count" id="count-dinner">0/1</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="tasks">
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">By 8:30</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">Eat dinner by 8:30 PM — roti + dal + sabji <em style="color:var(--muted);font-size:11px;display:block;margin-top:2px">Late dinner = poor gut health = more acne</em></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───── 10:00 PM ───── -->
+  <div class="time-block-header night-hdr">
+    <div class="tline"></div><div class="tbadge">🌙 10:00 PM — Night Skincare</div><div class="tline"></div>
+  </div>
+  <div class="section night" id="sec-night">
+    <div class="section-header" onclick="toggleSection('night')">
+      <div class="icon">🌙</div>
+      <div class="s-title">Night Skincare (5 steps)</div>
+      <span class="s-time">10:00 PM</span>
+      <span class="s-count" id="count-night">0/5</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="tasks">
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">Step 1</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">Double cleanse — coconut oil first (1 min massage), then Mamaearth Tea Tree Face Wash <em style="color:var(--muted);font-size:11px;display:block;margin-top:2px">Oil removes deep pollution. Face wash cleans everything out.</em></div>
+      </div>
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">Step 2</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">Rose Water toner — dab gently, air dry</div>
+      </div>
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">Step 3</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">Spot treatment on active pimples — turmeric + honey paste, leave overnight <em style="color:var(--muted);font-size:11px;display:block;margin-top:2px">Apply ONLY on pimples with clean fingertip or cotton swab</em></div>
+      </div>
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">Step 4</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">Aloe Vera Gel moisturizer — all over face</div>
+      </div>
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">Step 5</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">Rosehip oil on dark spots — Mon / Wed / Fri only <em style="color:var(--muted);font-size:11px;display:block;margin-top:2px">2-3 drops, press gently on cheek dark spots</em></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───── 11:00 PM ───── -->
+  <div class="time-block-header night-hdr">
+    <div class="tline"></div><div class="tbadge">😴 11:30 PM — Sleep</div><div class="tline"></div>
+  </div>
+  <div class="section night" id="sec-sleep">
+    <div class="section-header" onclick="toggleSection('sleep')">
+      <div class="icon">😴</div>
+      <div class="s-title">Bedtime</div>
+      <span class="s-time">11:30 PM</span>
+      <span class="s-count" id="count-sleep">0/2</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="tasks">
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">11:00</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">Drink ½ glass warm water before sleeping</div>
+      </div>
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">11:30</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">Sleep by 11:30 PM — phone down, lights off <em style="color:var(--muted);font-size:11px;display:block;margin-top:2px">Skin repairs 10 PM–2 AM. Sleep in this window = faster healing.</em></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───── HABITS ───── -->
+  <div class="time-block-header habits-hdr">
+    <div class="tline"></div><div class="tbadge">✅ End of Day — Habit Check</div><div class="tline"></div>
+  </div>
+  <div class="section habits" id="sec-habits">
+    <div class="section-header" onclick="toggleSection('habits')">
+      <div class="icon">💪</div>
+      <div class="s-title">Daily Habit Check</div>
+      <span class="s-time">Any time</span>
+      <span class="s-count" id="count-habits">0/5</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="tasks">
+      <div class="task-item warning" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">All day</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">🚫 Did NOT pop any pimples today</div>
+      </div>
+      <div class="task-item warning" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">All day</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">🚫 Avoided sweets, junk food, fried food</div>
+      </div>
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">All day</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">💧 Drank at least 8 glasses of water today</div>
+      </div>
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">Night</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">🛏️ Flipped / changed pillowcase (every 3rd day)</div>
+      </div>
+      <div class="task-item" onclick="toggle(this)">
+        <div class="task-left"><div class="task-time-pill">Night</div><div class="checkbox"><span class="check-icon">✓</span></div></div>
+        <div class="task-text">🌿 Overall today was a good skin day ✨</div>
+      </div>
+    </div>
+  </div>
+
+  <button class="reset-btn" onclick="resetDay()">↺ Reset Today's Checklist</button>
+
+  <div class="motivation">
+    <div class="dr-name">Dr. Aanya Sharma</div>
+    <p id="motivationText">"Every checkbox you tick is one step closer to the charming skin you deserve. Show up today."</p>
+  </div>
+
+</div>
+
+<div class="celebrate" id="celebrate">
+  <div class="emoji">🎉</div>
+  <h2>Perfect Day!</h2>
+  <p>Every single task done! Dr. Aanya is extremely proud of you. Your skin will show it tomorrow! 💾</p>
+  <button onclick="closeCelebrate()">Save & Continue 💪</button>
+</div>
+
+<script id="dataStore" type="application/json">{"allData":{},"currentDay":0}</script>
+<script>
+  const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const DATES = [9,10,11,12,13,14,15];
+  const quotes = [
+    "Every checkbox you tick is one step closer to the charming skin you deserve. Show up today.",
+    "Your skin repairs while you sleep. Give it the right tools tonight.",
+    "Consistency beats perfection. One good day builds on another.",
+    "Koi bhi change raat bhar nahi hota — but every good habit today shows on your face tomorrow.",
+    "The ice cube is always better than popping. Remember that tonight.",
+    "You have good skin underneath — we are just removing what is hiding it.",
+    "Glass skin is earned, not gifted. You are earning it right now."
+  ];
+
+  const SECTIONS = ['wakeup','breakfast','morning','midmorning','lunch','afternoon','return','exercise','dinner','night','sleep','habits'];
+
+  let store = {};
+  try { store = JSON.parse(document.getElementById('dataStore').textContent); } catch(e) {}
+  let allData = store.allData || {};
+  let currentDay = store.currentDay || 0;
+
+  function init() {
+    const selector = document.getElementById('daySelector');
+    selector.innerHTML = '';
+    DAYS.forEach((d, i) => {
+      const btn = document.createElement('div');
+      btn.className = 'day-btn' + (i === currentDay ? ' active' : '');
+      btn.innerHTML = `<span class="day-name">${d}</span><span class="day-num">${DATES[i]}</span><div class="done-dot"></div>`;
+      btn.onclick = () => selectDay(i);
+      selector.appendChild(btn);
+    });
+    loadDay(currentDay);
+    updateDayDots();
+    document.getElementById('motivationText').textContent = '"' + quotes[currentDay] + '"';
+  }
+
+  function selectDay(i) {
+    currentDay = i;
+    document.querySelectorAll('.day-btn').forEach((b, idx) => b.classList.toggle('active', idx === i));
+    loadDay(i);
+    document.getElementById('motivationText').textContent = '"' + quotes[i] + '"';
+  }
+
+  function loadDay(i) {
+    const tasks = document.querySelectorAll('.task-item');
+    const dayData = allData[i] || {};
+    tasks.forEach((t, idx) => t.classList.toggle('checked', !!dayData[idx]));
+    updateProgress();
+    updateCounts();
+  }
+
+  function toggle(el) {
+    el.classList.toggle('checked');
+    const tasks = document.querySelectorAll('.task-item');
+    const dayData = {};
+    tasks.forEach((t, idx) => { if (t.classList.contains('checked')) dayData[idx] = 1; });
+    allData[currentDay] = dayData;
+    updateProgress();
+    updateCounts();
+    updateDayDots();
+    const btn = document.getElementById('saveBtn');
+    btn.textContent = 'Save ●';
+    btn.classList.remove('saved');
+    const total = tasks.length;
+    const done = document.querySelectorAll('.task-item.checked').length;
+    if (done === total) setTimeout(() => document.getElementById('celebrate').classList.add('show'), 300);
+  }
+
+  function updateProgress() {
+    const total = document.querySelectorAll('.task-item').length;
+    const done = document.querySelectorAll('.task-item.checked').length;
+    document.getElementById('progressText').textContent = done + ' / ' + total;
+    document.getElementById('progressFill').style.width = (total > 0 ? done/total*100 : 0) + '%';
+  }
+
+  function updateCounts() {
+    SECTIONS.forEach(s => {
+      const sec = document.getElementById('sec-' + s);
+      if (!sec) return;
+      const all = sec.querySelectorAll('.task-item').length;
+      const done = sec.querySelectorAll('.task-item.checked').length;
+      const el = document.getElementById('count-' + s);
+      if (el) el.textContent = done + '/' + all;
+    });
+  }
+
+  function updateDayDots() {
+    document.querySelectorAll('.day-btn').forEach((btn, i) => {
+      btn.classList.toggle('has-progress', Object.keys(allData[i] || {}).length > 0);
+    });
+  }
+
+  function toggleSection(id) {
+    document.getElementById('sec-' + id).classList.toggle('collapsed');
+  }
+
+  function resetDay() {
+    if (!confirm('Reset today\'s checklist?')) return;
+    allData[currentDay] = {};
+    loadDay(currentDay);
+    updateDayDots();
+    document.getElementById('saveBtn').textContent = 'Save File';
+  }
+
+  function closeCelebrate() {
+    document.getElementById('celebrate').classList.remove('show');
+    saveToFile();
+  }
+
+  function saveToFile() {
+    const html = document.documentElement.outerHTML;
+    const newData = JSON.stringify({ allData: allData, currentDay: currentDay });
+    const updated = html.replace(
+      /(<script id="dataStore" type="application\/json">)[\s\S]*?(<\/script>)/,
+      '$1' + newData + '$2'
+    );
+    const blob = new Blob([updated], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'skin-routine-chart.html';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    const btn = document.getElementById('saveBtn');
+    btn.textContent = 'Saved ✓';
+    btn.classList.add('saved');
+    setTimeout(() => { btn.textContent = 'Save File'; btn.classList.remove('saved'); }, 3000);
+  }
+
+  init();
+</script>
+</body>
+</html>
